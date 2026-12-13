@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090b13">
+<title>VYRA AI — Studio vidéo</title>
+<style>
+:root{--bg:#090b13;--panel:#141a29;--line:#29334b;--text:#f4f6ff;--muted:#98a2bb;--purple:#8b5cf6;--blue:#4f8cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#302052 0,transparent 40%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:540px;margin:auto;padding:env(safe-area-inset-top) 16px calc(35px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 0}.brand{font-weight:900;letter-spacing:1.5px;display:flex;align-items:center;gap:10px}.logo{width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,var(--purple),var(--blue));display:grid;place-items:center;font-size:20px}.tag{font-size:11px;color:#d3c4ff;background:#8b5cf626;border:1px solid #8b5cf655;padding:6px 9px;border-radius:20px}
+h1{font-size:29px;line-height:1.15;margin:17px 0 8px}.intro{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 22px}
+.card{background:linear-gradient(145deg,#171e30,#111624);border:1px solid var(--line);border-radius:18px;padding:16px;margin:13px 0}
+.label{display:block;font-size:13px;font-weight:700;margin:0 0 10px}textarea,select{width:100%;background:#0d1220;border:1px solid #303b55;border-radius:12px;color:var(--text);padding:13px;outline:none;font:inherit;font-size:14px}textarea{min-height:115px;resize:vertical;line-height:1.5}select{margin-bottom:12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.btn{border:0;border-radius:13px;padding:14px 16px;color:white;font-weight:800;background:linear-gradient(100deg,var(--purple),var(--blue));width:100%;font-size:14px;box-shadow:0 8px 24px #6846c844}.btn:disabled{opacity:.55;cursor:wait}.secondary{background:#20283a;border:1px solid #35415c;box-shadow:none;color:#dce4f8}
+.result{white-space:pre-wrap;line-height:1.65;font-size:13px;color:#e2e8f8;background:#0c1220;border:1px solid #303b55;border-radius:12px;padding:13px;min-height:65px;overflow-wrap:anywhere}
+.note{font-size:12px;line-height:1.55;color:var(--muted)}.status{font-size:12px;padding:10px 12px;border-radius:11px;background:#182238;color:#c8d5f2;margin-top:14px}.good{color:#86efac}.bad{color:#fca5a5}
+footer{text-align:center;color:#64708a;font-size:11px;padding:20px}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><div class="logo">✦</div> VYRA AI</div><div class="tag">STUDIO CRÉATIF</div></header>
+<h1>Imagine. Décris.<br>Donne vie à tes idées.</h1>
+<p class="intro">Prépare des prompts vidéo cinématographiques avec l'aide de l'IA. Le moteur de génération vidéo sera connecté dans une prochaine étape.</p>
+
+<section class="card">
+<label class="label" for="idea">Décris la vidéo que tu veux créer</label>
+<textarea id="idea" placeholder="Exemple : un homme marche dans une rue de Tokyo sous la pluie, la nuit, avec des néons qui se reflètent sur le sol..."></textarea>
+<div class="row" style="margin-top:13px">
+<div><label class="label" for="style">Style visuel</label><select id="style"><option>Cinématique réaliste</option><option>Publicité haut de gamme</option><option>Documentaire réaliste</option><option>Science-fiction photoréaliste</option><option>Clip musical</option><option>Animation 3D</option></select></div>
+<div><label class="label" for="format">Format vidéo</label><select id="format"><option>16:9 paysage</option><option>9:16 vertical</option><option>1:1 carré</option></select></div>
+</div>
+<label class="label" for="duration">Durée souhaitée</label>
+<select id="duration"><option>8 secondes</option><option>4 secondes</option><option>12 secondes</option><option>20 secondes</option><option>30 secondes</option></select>
+<button class="btn" id="improve">✦ Améliorer mon prompt avec l'IA</button>
+</section>
+
+<section class="card">
+<label class="label">Prompt professionnel</label>
+<div class="result" id="output">Ton prompt amélioré apparaîtra ici.</div>
+<button class="btn secondary" id="copy" style="margin-top:12px">Copier le prompt</button>
+</section>
+
+<section class="card">
+<label class="label">Génération vidéo</label>
+<p class="note">La préparation du prompt fonctionne via OpenAI. La création du fichier MP4 nécessite un fournisseur vidéo distinct et une intégration serveur. Aucun faux rendu ne sera affiché comme une vraie vidéo.</p>
+<button class="btn" id="generate">Préparer la connexion vidéo</button>
+<div class="status" id="status">Vérification de la connexion…</div>
+</section>
+<footer>VYRA AI · Prototype de studio vidéo</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let finalPrompt = "";
+async function checkStatus(){
+  try{
+    const r=await fetch("/api/status"); const s=await r.json();
+    $("status").innerHTML = s.openaiConfigured
+      ? '<span class="good">● OpenAI connecté</span> · Génération de prompts activée'
+      : '<span class="bad">● OpenAI non configuré</span> · Ajoute ta clé dans le fichier .env du serveur.';
+  }catch(e){$("status").textContent="Serveur non démarré. Lance le serveur Node.js."}
+}
+$("improve").addEventListener("click",async()=>{
+  const idea=$("idea").value.trim();
+  if(idea.length<5){alert("Décris d'abord ton idée en quelques mots.");return}
+  const btn=$("improve"); btn.disabled=true; btn.textContent="L'IA prépare ton prompt…";
+  $("output").textContent="Génération en cours…";
+  try{
+    const r=await fetch("/api/improve-prompt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idea,style:$("style").value,format:$("format").value,duration:$("duration").value})});
+    const data=await r.json(); if(!r.ok) throw new Error(data.error||"Erreur inconnue");
+    finalPrompt=data.prompt; $("output").textContent=finalPrompt;
+  }catch(e){$("output").textContent="Erreur : "+e.message}
+  finally{btn.disabled=false;btn.textContent="✦ Améliorer mon prompt avec l'IA"}
+});
+$("copy").addEventListener("click",async()=>{
+  if(!finalPrompt){alert("Aucun prompt à copier.");return}
+  try{await navigator.clipboard.writeText(finalPrompt);$("copy").textContent="Copié ✓";setTimeout(()=>$("copy").textContent="Copier le prompt",1600)}
+  catch(e){alert("La copie automatique n'est pas disponible sur ce navigateur. Sélectionne le texte pour le copier.")}
+});
+$("generate").addEventListener("click",async()=>{
+  if(!finalPrompt){alert("Améliore d'abord ton prompt.");return}
+  try{const r=await fetch("/api/generate-video",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:finalPrompt})});const d=await r.json();alert(d.error||"Connexion vidéo à configurer.")}
+  catch(e){alert("Impossible de joindre le serveur.")}
+});
+checkStatus();
+</script>
+</body>
+</html>
